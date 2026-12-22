@@ -20,6 +20,7 @@ import contacts from "../contacts";
 import { Dashboard } from "../dashboard/Dashboard";
 import { MobileDashboard } from "../dashboard/MobileDashboard";
 import deals from "../deals";
+import tickets from "../tickets";
 import { Layout } from "../layout/Layout";
 import { MobileLayout } from "../layout/MobileLayout";
 import { SignupPage } from "../login/SignupPage";
@@ -49,6 +50,8 @@ import {
   defaultLightModeLogo,
   defaultNoteStatuses,
   defaultTaskTypes,
+  defaultTicketStatuses,
+  defaultTicketPriorities,
   defaultTitle,
 } from "./defaultConfiguration";
 import { i18nProvider as defaulti18nProvider } from "../providers/commons/i18nProvider";
@@ -124,6 +127,8 @@ export const CRM = ({
   lightModeLogo = defaultLightModeLogo,
   noteStatuses = defaultNoteStatuses,
   taskTypes = defaultTaskTypes,
+  ticketStatuses = defaultTicketStatuses,
+  ticketPriorities = defaultTicketPriorities,
   title = defaultTitle,
   dataProvider = defaultDataProviderBuilder(),
   authProvider = defaultAuthProviderBuilder(),
@@ -158,6 +163,8 @@ export const CRM = ({
         dealStages,
         noteStatuses,
         taskTypes,
+        ticketStatuses,
+        ticketPriorities,
         title,
         darkModeLogo,
         lightModeLogo,
@@ -263,10 +270,12 @@ const DesktopAdmin = (
         <Route path={ChangelogPage.path} element={<ChangelogPage />} />
       </CustomRoutes>
       <Resource name="deals" {...deals} />
+      <Resource name="tickets" {...tickets} />
       <Resource name="contacts" {...contacts} />
       <Resource name="companies" {...companies} />
       <Resource name="contact_notes" />
       <Resource name="deal_notes" />
+      <Resource name="ticket_notes" />
       <Resource name="tasks" />
       <Resource name="sales" {...sales} />
       <Resource name="tags" />

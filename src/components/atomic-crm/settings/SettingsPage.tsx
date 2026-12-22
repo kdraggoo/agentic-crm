@@ -45,6 +45,7 @@ const FORM_SECTIONS = [
   { id: "deals", label: "resources.deals.name", fallback: "Deals" },
   { id: "notes", label: "resources.notes.name", fallback: "Notes" },
   { id: "tasks", label: "resources.tasks.name", fallback: "Tasks" },
+  { id: "tickets", label: "resources.tickets.name", fallback: "Tickets" },
   { id: "tags", label: "resources.tags.name", fallback: "Tags" },
 ];
 
@@ -141,6 +142,19 @@ const transformFormValues = (data: Record<string, any>) => ({
     dealStages: ensureValues(data.dealStages),
     dealPipelineStatuses: data.dealPipelineStatuses,
     noteStatuses: ensureValues(data.noteStatuses),
+    ticketStatuses: ensureValues(data.ticketStatuses)?.map(
+      (item: {
+        value: string;
+        label: string;
+        color?: string;
+        group?: string;
+      }) => ({
+        ...item,
+        color: item.color ?? "#000000",
+        group: item.group ?? "open",
+      }),
+    ),
+    ticketPriorities: ensureValues(data.ticketPriorities),
   } as ConfigurationContextValue,
 });
 
@@ -190,6 +204,8 @@ const SettingsForm = () => {
       dealStages: config.dealStages,
       dealPipelineStatuses: config.dealPipelineStatuses,
       noteStatuses: config.noteStatuses,
+      ticketStatuses: config.ticketStatuses,
+      ticketPriorities: config.ticketPriorities,
     }),
     [config],
   );
@@ -315,6 +331,53 @@ const SettingsFormFields = ({
   const { data: deals } = useGetList("deals", {
     pagination: { page: 1, perPage: 1000 },
   });
+
+  const { data: tickets } = useGetList("tickets", {
+    pagination: { page: 1, perPage: 1000 },
+  });
+
+  const statusDisplayName = translate(
+    "crm.settings.validation.entities.statuses",
+  );
+  const priorityDisplayName = translate(
+    "crm.settings.validation.entities.priorities",
+  );
+
+  const validateTicketStatuses = useCallback(
+    (statuses: { value: string; label: string }[] | undefined) =>
+      validateItemsInUse(statuses, tickets, "status", statusDisplayName, {
+        duplicate: (displayName, duplicates) =>
+          translate("crm.settings.validation.duplicate", {
+            display_name: displayName,
+            items: duplicates.join(", "),
+          }),
+        inUse: (displayName, inUse) =>
+          translate("crm.settings.validation.in_use", {
+            display_name: displayName,
+            items: inUse.join(", "),
+          }),
+        validating: translate("crm.settings.validation.validating"),
+      }),
+    [tickets, statusDisplayName, translate],
+  );
+
+  const validateTicketPriorities = useCallback(
+    (priorities: { value: string; label: string }[] | undefined) =>
+      validateItemsInUse(priorities, tickets, "priority", priorityDisplayName, {
+        duplicate: (displayName, duplicates) =>
+          translate("crm.settings.validation.duplicate", {
+            display_name: displayName,
+            items: duplicates.join(", "),
+          }),
+        inUse: (displayName, inUse) =>
+          translate("crm.settings.validation.in_use", {
+            display_name: displayName,
+            items: inUse.join(", "),
+          }),
+        validating: translate("crm.settings.validation.validating"),
+      }),
+    [tickets, priorityDisplayName, translate],
+  );
 
   const validateDealStages = useCallback(
     (stages: { value: string; label: string }[] | undefined) =>
@@ -563,6 +626,48 @@ const SettingsFormFields = ({
           </CardContent>
         </Card>
 
+        {/* Tickets */}
+        <Card id="tickets">
+          <CardContent className="space-y-4">
+            <h2 className="text-xl font-semibold text-muted-foreground">
+              {translate("resources.tickets.name", {
+                smart_count: 2,
+              })}
+            </h2>
+            <h3 className="text-lg font-medium text-muted-foreground">
+              {translate("crm.settings.tickets.statuses")}
+            </h3>
+            <ArrayInput
+              source="ticketStatuses"
+              label={false}
+              helperText={false}
+              validate={validateTicketStatuses}
+            >
+              <SimpleFormIterator inline disableReordering disableClear>
+                <TextInput source="label" label={false} className="flex-1" />
+                <ColorInput source="color" />
+                <GroupSelect source="group" />
+              </SimpleFormIterator>
+            </ArrayInput>
+
+            <Separator />
+
+            <h3 className="text-lg font-medium text-muted-foreground">
+              {translate("crm.settings.tickets.priorities")}
+            </h3>
+            <ArrayInput
+              source="ticketPriorities"
+              label={false}
+              helperText={false}
+              validate={validateTicketPriorities}
+            >
+              <SimpleFormIterator disableReordering disableClear>
+                <TextInput source="label" label={false} />
+              </SimpleFormIterator>
+            </ArrayInput>
+          </CardContent>
+        </Card>
+
         {/* Tags — inline card with its own save behavior (useTags) */}
         <SettingsTags />
       </div>
@@ -620,5 +725,25 @@ const ColorInput = ({ source }: { source: string }) => {
       value={field.value || "#000000"}
       className="w-9 h-9 shrink-0 cursor-pointer appearance-none rounded border bg-transparent p-0.5 [&::-webkit-color-swatch-wrapper]:cursor-pointer [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:cursor-pointer [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-none [&::-moz-color-swatch]:cursor-pointer [&::-moz-color-swatch]:rounded-sm [&::-moz-color-swatch]:border-none"
     />
+  );
+};
+
+/** A minimal select for ticket status group (open/complete). */
+const GroupSelect = ({ source }: { source: string }) => {
+  const { field } = useInput({ source, defaultValue: "open" });
+  const translate = useTranslate();
+  return (
+    <select
+      {...field}
+      value={field.value || "open"}
+      className="h-9 shrink-0 cursor-pointer rounded border bg-transparent px-2 text-sm"
+    >
+      <option value="open">
+        {translate("crm.settings.tickets.group_open")}
+      </option>
+      <option value="complete">
+        {translate("crm.settings.tickets.group_complete")}
+      </option>
+    </select>
   );
 };

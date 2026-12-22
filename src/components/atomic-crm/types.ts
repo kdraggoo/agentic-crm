@@ -250,6 +250,33 @@ export type DealProduct = {
   updated_at: string;
 } & Pick<RaRecord, "id">;
 
+export type Ticket = {
+  title: string;
+  description: string;
+  contact_id: Identifier;
+  company_id?: Identifier | null;
+  product_id?: Identifier | null;
+  status: string;
+  priority: string;
+  resolution?: string | null;
+  resolved_at?: string | null;
+  sales_id: Identifier;
+  created_at: string;
+  updated_at: string;
+} & Pick<RaRecord, "id">;
+
+export type TicketNote = {
+  ticket_id: Identifier;
+  text: string;
+  date: string;
+  sales_id: Identifier;
+} & Pick<RaRecord, "id">;
+
+export interface TicketStatus extends LabeledValue {
+  color: string;
+  group: "open" | "complete";
+}
+
 export type DealStage = LabeledValue;
 
 export interface NoteStatus extends LabeledValue {

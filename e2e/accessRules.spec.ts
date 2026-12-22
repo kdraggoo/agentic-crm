@@ -121,6 +121,12 @@ async function seed(salesId: number): Promise<void> {
   });
   await insert("contact_notes", { contact_id: contactId, text: "note" });
   await insert("deal_notes", { deal_id: dealId, text: "note" });
+  const ticketId = await insert("tickets", {
+    title: "Access rules ticket",
+    contact_id: contactId,
+    sales_id: salesId,
+  });
+  await insert("ticket_notes", { ticket_id: ticketId, text: "ticket note" });
   await insert("tasks", { contact_id: contactId, text: "task" });
   await insert("tags", { name: "access-rules", color: "#eeeeee" });
   await insert("deal_products", { deal_id: dealId, product_id: productId });
