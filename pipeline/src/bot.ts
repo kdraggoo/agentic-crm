@@ -31,7 +31,7 @@ import { formatDispute } from "./build/agents.js";
 import { formatCheckResults } from "./build/checks.js";
 import { formatCiResult } from "./build/ci.js";
 import type { DemoResult } from "./build/demo.js";
-import { removeWorktree } from "./build/git.js";
+import { refreshMainCheckout, removeWorktree } from "./build/git.js";
 import { buildIdea, type BuildRequest } from "./build/orchestrator.js";
 import { createFixFlow } from "./fix/discord.js";
 import { recoverInterruptedBuilds } from "./recovery.js";
@@ -347,7 +347,10 @@ async function runRound(
   const typing = setInterval(() => void thread.sendTyping(), 8_000);
   await thread.sendTyping();
   try {
-    const { result, costUsd } = await evaluateIdea(idea.transcript);
+    const { result, costUsd } = await evaluateIdea(
+      idea.transcript,
+      await refreshMainCheckout(),
+    );
     idea.transcript.push({ role: "po", result, at: new Date().toISOString() });
     idea.status = statusFor(result, idea.status);
 
