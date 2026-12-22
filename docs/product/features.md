@@ -527,7 +527,7 @@ Schema source of truth: `schemas/01_tables.sql`, `03_views.sql`. Resources regis
 ## MCP server (MCP)
 
 ### F-MCP-01 MCP server for AI assistants
-- **What:** Remote MCP endpoint (`<SUPABASE_URL>/functions/v1/mcp`, Supabase OAuth) exposing `get_schema`, `query` (SELECT/WITH only) and `mutate` (INSERT/UPDATE/DELETE) tools; SQL is AST-validated (no `set_config`) and runs as the caller so RLS applies. URL shown with copy button in the profile.
+- **What:** Remote MCP endpoint (`<SUPABASE_URL>/functions/v1/mcp`, Supabase OAuth) exposing `get_schema`, `query` (SELECT/WITH only) and `mutate` (INSERT/UPDATE/DELETE) tools; SQL is AST-validated (no `set_config`) and runs as the caller so RLS applies. Tool descriptions mention contacts, companies, deals, tasks, notes, and tickets with SQL examples for each. URL shown with copy button in the profile.
 - **Where:** `fn/mcp/index.ts`, `fn/mcp/validateSql.ts`; `crm/settings/ProfilePage.tsx`, `SettingsPageMobile.tsx` (`McpServerSection`).
 - **Demo mode:** Supabase only (URL still displayed).
 - **Related:** F-AUTH-05.
@@ -537,6 +537,12 @@ Schema source of truth: `schemas/01_tables.sql`, `03_views.sql`. Resources regis
 - **Where:** `fn/mcp/index.ts`, `fn/mcp/taskListUi.ts`.
 - **Demo mode:** Supabase only.
 - **Related:** F-TASK-03.
+
+### F-MCP-03 Ticket list MCP app
+- **What:** `display_ticket_list` renders tickets as an interactive widget (MCP App resource `ui://atomic-crm/ticket-list`, mime `text/html;profile=mcp-app`) where the user can resolve tickets; `resolve_ticket` sets `status` to `'resolved'` and fills `resolved_at`. Resolved tickets show muted opacity, a check mark, and a disabled Resolve button. The UI supports dark mode, the MCP Apps handshake (`ui/initialize`), and resize reports (`ui/notifications/size-changed`), following the same patterns as the task-list UI (F-MCP-02).
+- **Where:** `fn/mcp/index.ts`, `fn/mcp/ticketListUi.ts`.
+- **Demo mode:** Supabase only.
+- **Related:** F-TICK-03.
 
 ---
 

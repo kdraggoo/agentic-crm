@@ -19,6 +19,7 @@ import pg from "npm:pg@8.23.1";
 import { z } from "npm:zod@^4.3.6";
 import { validateReadOnly, validateWrite } from "./validateSql.ts";
 import { TASK_LIST_HTML, TASK_LIST_UI_URI } from "./taskListUi.ts";
+import { TICKET_LIST_HTML, TICKET_LIST_UI_URI } from "./ticketListUi.ts";
 
 const CRM_BASE_URL = (Deno.env.get("CRM_BASE_URL") ?? "").replace(/\/$/, "");
 
@@ -231,6 +232,7 @@ Use this tool when the user asks about their CRM data such as:
 - Sales pipeline and forecasting data
 - Customer interactions and notes
 - Tasks and follow-ups
+- Tickets and support issues
 - Custom fields and metadata
 
 Row Level Security (RLS) is enforced - queries automatically return only data the authenticated user has permission to access.
@@ -245,7 +247,8 @@ Examples:
 - "SELECT id, first_name, last_name, email_fts FROM contacts_summary WHERE email_fts LIKE '%@company.com%'"
 - "SELECT name, stage, amount FROM deals WHERE created_at > NOW() - INTERVAL '30 days' ORDER BY amount DESC"
 - "SELECT COUNT(*) as total_tasks, type FROM tasks WHERE done_date IS NULL GROUP BY type"
-- "SELECT c.first_name, c.last_name, co.name as company_name FROM contacts c JOIN companies co ON c.company_id = co.id WHERE co.sector = 'Technology'"`,
+- "SELECT c.first_name, c.last_name, co.name as company_name FROM contacts c JOIN companies co ON c.company_id = co.id WHERE co.sector = 'Technology'"
+- "SELECT t.id, t.title, t.status, t.priority, c.first_name || ' ' || c.last_name AS contact_name, co.name AS company_name FROM tickets t JOIN contacts c ON t.contact_id = c.id LEFT JOIN companies co ON t.company_id = co.id WHERE t.resolved_at IS NULL ORDER BY t.created_at DESC"`,
       inputSchema: z.object({
         sql: z.string().describe("The SQL SELECT query to execute"),
       }),
@@ -269,7 +272,7 @@ Examples:
 IMPORTANT: Before using this tool, you MUST call the get_schema tool first to understand what tables and columns are available in the database.
 
 Use this tool for data modifications such as:
-- Creating new contacts, companies, deals, tasks, or notes
+- Creating new contacts, companies, deals, tasks, notes, or tickets
 - Updating existing records
 - Deleting records
 
@@ -282,7 +285,8 @@ For read-only queries, use the query tool instead.
 Examples:
 - "INSERT INTO contacts (first_name, last_name, email) VALUES ('John', 'Doe', 'john@example.com')"
 - "UPDATE deals SET stage = 'won-deal' WHERE id = 123"
-- "DELETE FROM tasks WHERE id = 456"`,
+- "DELETE FROM tasks WHERE id = 456"
+- "INSERT INTO tickets (title, contact_id, status, priority) VALUES ('Login issue', 42, 'open', 'high')"`,
       inputSchema: z.object({
         sql: z
           .string()
@@ -435,6 +439,179 @@ Each task should include at least: id (required, used for the mark-as-done actio
         return {
           content: [
             { type: "text" as const, text: `Task ${id} marked as done.` },
+          ],
+        };
+      } catch (error) {
+        return {
+          content: [
+            { type: "text" as const, text: `Error: ${errorMessage(error)}` },
+          ],
+          isError: true,
+        };
+      }
+    },
+  );
+
+  // --- Ticket list MCP App ---
+
+  const ticketListHtml = TICKET_LIST_HTML.replace(
+    /__CRM_BASE_URL__/g,
+    CRM_BASE_URL,
+  );
+
+  server.registerResource(
+    "ticket-list-ui",
+    TICKET_LIST_UI_URI,
+    {
+      title: "Ticket List UI",
+      description: "Interactive list of tickets with resolve buttons.",
+      mimeType: "text/html;profile=mcp-app",
+    },
+    async (uri: URL) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "text/html;profile=mcp-app",
+          text: ticketListHtml,
+        },
+      ],
+    }),
+  );
+
+  const ticketSchema = z.object({
+    id: z
+      .number()
+      .int()
+      .describe("Ticket id — required for the resolve action"),
+    title: z.string().nullable().optional().describe("Ticket title"),
+    status: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Current status of the ticket (e.g. open, resolved)"),
+    priority: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Ticket priority (e.g. low, medium, high)"),
+    contact_name: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Full name of the linked contact, if any"),
+    contact_id: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe(
+        "Id of the linked contact — used to render the contact name as a link to the CRM contact page",
+      ),
+    company_name: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Name of the associated company"),
+    product_name: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Name of the associated product"),
+    created_at: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("ISO timestamp of ticket creation"),
+    resolved_at: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "ISO timestamp when the ticket was resolved; null or omitted for unresolved",
+      ),
+  });
+
+  server.registerTool(
+    "display_ticket_list",
+    {
+      title: "Display Ticket List",
+      description: `Render an array of ticket rows as an interactive UI (MCP App) where the user can resolve each ticket.
+
+This tool is presentational: it does not query the database. Fetch the rows yourself via the query tool (joining contacts and companies for contact_name and company_name when useful), then pass them here. Prefer this over replying with a bulleted list of tickets.
+
+Each ticket should include at least: id (required, used for the resolve action), title, status, priority, and optionally contact_name + contact_id (the UI renders the name as a link to the CRM contact page when contact_id is provided), company_name, product_name, created_at, and resolved_at.`,
+      inputSchema: z.object({
+        tickets: z
+          .array(ticketSchema)
+          .describe("Array of ticket objects to render"),
+      }),
+      annotations: { readOnlyHint: true },
+      _meta: {
+        ui: {
+          resourceUri: TICKET_LIST_UI_URI,
+          visibility: ["model"],
+        },
+      },
+    },
+    ({ tickets }) => {
+      // eslint-disable-next-line no-console
+      console.log(
+        `[MCP display_ticket_list] user=${userId} count=${tickets.length}`,
+      );
+      return {
+        content: [{ type: "text" as const, text: JSON.stringify(tickets) }],
+        structuredContent: { tickets },
+      };
+    },
+  );
+
+  server.registerTool(
+    "resolve_ticket",
+    {
+      title: "Resolve Ticket",
+      description:
+        "Resolve a single ticket by id. Sets the ticket status to 'resolved' and fills resolved_at. Used by the ticket-list UI when the user clicks Resolve, and also callable directly by the model.",
+      inputSchema: z.object({
+        id: z
+          .number()
+          .int()
+          .positive()
+          .describe("The id of the ticket to resolve"),
+      }),
+      annotations: { idempotentHint: true },
+      _meta: {
+        ui: {
+          visibility: ["model", "app"],
+        },
+      },
+    },
+    async ({ id }) => {
+      // eslint-disable-next-line no-console
+      console.log(`[MCP resolve_ticket] user=${userId} id=${id}`);
+      try {
+        const rows = await postgres.query`
+          UPDATE tickets
+          SET status = 'resolved', resolved_at = NOW()
+          WHERE id = ${id} AND resolved_at IS NULL
+          RETURNING id
+        `;
+        if (rows.length === 0) {
+          return {
+            content: [
+              {
+                type: "text" as const,
+                text: `Error: ticket ${id} not found, already resolved, or permission denied.`,
+              },
+            ],
+            isError: true,
+          };
+        }
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: `Ticket ${id} resolved.`,
+            },
           ],
         };
       } catch (error) {
