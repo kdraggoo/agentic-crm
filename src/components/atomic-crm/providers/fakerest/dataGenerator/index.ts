@@ -9,6 +9,8 @@ import { finalize } from "./finalize";
 import { generateSales } from "./sales";
 import { generateTags } from "./tags";
 import { generateTasks } from "./tasks";
+import { generateTickets } from "./tickets";
+import { generateTicketNotes } from "./ticketNotes";
 import type { Db } from "./types";
 
 export default (): Db => {
@@ -23,6 +25,8 @@ export default (): Db => {
   db.deal_notes = generateDealNotes(db);
   db.deal_products = generateDealProducts(db);
   db.tasks = generateTasks(db);
+  db.tickets = generateTickets(db);
+  db.ticket_notes = generateTicketNotes(db);
   db.configuration = [
     {
       id: 1,

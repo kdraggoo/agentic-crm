@@ -1,4 +1,5 @@
-import { useRecordContext, useTranslate } from "ra-core";
+import { useGetList, useRecordContext, useTranslate } from "ra-core";
+import { Link } from "react-router";
 import { EditButton } from "@/components/admin/edit-button";
 import { DeleteButton } from "@/components/admin";
 import { ReferenceManyField } from "@/components/admin/reference-many-field";
@@ -11,9 +12,10 @@ import { ContactStatusSelector } from "./ContactInputs";
 import { ContactPersonalInfo } from "./ContactPersonalInfo";
 import { ContactBackgroundInfo } from "./ContactBackgroundInfo";
 import { AsideSection } from "../misc/AsideSection";
-import type { Contact } from "../types";
+import type { Contact, Ticket } from "../types";
 import { ContactMergeButton } from "./ContactMergeButton";
 import { ExportVCardButton } from "./ExportVCardButton";
+import { useConfigurationContext } from "../root/ConfigurationContext";
 
 export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
   const record = useRecordContext<Contact>();
@@ -67,6 +69,12 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
         <AddTask />
       </AsideSection>
 
+      <AsideSection
+        title={translate("resources.tickets.name", { smart_count: 2 })}
+      >
+        <OpenTicketCount contactId={record.id} />
+      </AsideSection>
+
       {link !== "edit" && (
         <>
           <div className="mt-6 pt-6 border-t hidden sm:flex flex-col gap-2 items-start">
@@ -82,5 +90,36 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
         </>
       )}
     </div>
+  );
+};
+
+const OpenTicketCount = ({ contactId }: { contactId: Contact["id"] }) => {
+  const translate = useTranslate();
+  const { ticketStatuses } = useConfigurationContext();
+  const openValues = ticketStatuses
+    .filter((s) => s.group === "open")
+    .map((s) => s.value);
+
+  const { data: tickets } = useGetList<Ticket>("tickets", {
+    filter: { contact_id: contactId },
+    pagination: { page: 1, perPage: 1000 },
+    sort: { field: "created_at", order: "DESC" },
+  });
+
+  const openCount = (tickets ?? []).filter((t) =>
+    openValues.includes(t.status),
+  ).length;
+
+  const filterParam = encodeURIComponent(
+    JSON.stringify({ contact_id: contactId }),
+  );
+
+  return (
+    <Link
+      to={`/tickets?filter=${filterParam}`}
+      className="text-sm text-muted-foreground hover:underline"
+    >
+      {translate("crm.common.ticket_count", { smart_count: openCount })}
+    </Link>
   );
 };

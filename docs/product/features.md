@@ -16,6 +16,8 @@ Atomic CRM is a small, customizable CRM for small sales teams. Team members ("sa
 | Deal note | Timestamped note (with attachments) on a deal | `deal_id`, `sales_id` | `deal_notes` |
 | Task | To-do with due date and type, always tied to a contact | `contact_id`, `sales_id` | `tasks` |
 | Tag | Colored label for contacts | referenced by `contacts.tags[]` | `tags` |
+| Ticket | A support issue tied to a contact, with lifecycle and optional product link | `contact_id` → Contact; `company_id` → Company; `product_id` → Product; `sales_id` → Sale | `tickets` |
+| Ticket note | Timestamped plain-text note on a ticket | `ticket_id` → Ticket; `sales_id` → Sale | `ticket_notes` |
 | Configuration | Team-wide settings singleton (id=1, JSON) | — | `configuration` |
 | Activity | Read-only union of creation events (company, contact, contact note, deal, deal note) | `company_id`, `sales_id` | view `activity_log` |
 
@@ -44,10 +46,10 @@ Schema source of truth: `schemas/01_tables.sql`, `03_views.sql`. Resources regis
 - **Related:** F-COMP-06, F-CONT-10, F-USER-05.
 
 ### F-CONT-04 Contact detail page
-- **What:** Desktop show page: header (avatar, title at company, company logo link), note composer and infinite-scroll notes timeline; aside with status, personal info, background, tags, tasks with "add task", and an Edit link.
+- **What:** Desktop show page: header (avatar, title at company, company logo link), note composer and infinite-scroll notes timeline; aside with status, personal info, background, tags, tasks with "add task", tickets section (open ticket count with link to filtered list), and an Edit link.
 - **Where:** `crm/contacts/ContactShow.tsx`, `ContactAside.tsx`, `ContactPersonalInfo.tsx`, `ContactBackgroundInfo.tsx`.
 - **Demo mode:** works.
-- **Related:** F-NOTE-01, F-TASK-05, F-TAG-01, F-CONT-05, F-MOB-02.
+- **Related:** F-NOTE-01, F-TASK-05, F-TAG-01, F-CONT-05, F-TICK-06, F-MOB-02.
 
 ### F-CONT-05 Contact status
 - **What:** Contact carries a status (default cold/warm/hot/in-contract, colored dot). Changed directly from the aside selector, or set by the status chosen when adding a contact note (note form defaults to the contact's current status).
@@ -193,6 +195,42 @@ Schema source of truth: `schemas/01_tables.sql`, `03_views.sql`. Resources regis
 - **Config:** `dealPipelineStatuses` (stages excluded from scoring).
 - **Demo mode:** works.
 - **Related:** F-DEAL-01, F-DEAL-02, F-DEAL-07.
+
+---
+
+## Tickets (TICK)
+
+### F-TICK-01 Ticket list
+- **What:** Paginated list (25/page) sorted newest first; columns: title, contact name, company name, product name, status (colored dot), priority, created date, owner name. Desktop only (not in mobile nav).
+- **Where:** `crm/tickets/TicketList.tsx`, `TicketListContent.tsx`.
+- **Demo mode:** works.
+
+### F-TICK-02 Ticket filters
+- **What:** Text search filtering over title and description; sidebar toggle filters for status (from `ticketStatuses`), priority (from `ticketPriorities`), and account manager ("my tickets" / specific sale).
+- **Where:** `crm/tickets/TicketListFilter.tsx`.
+- **Demo mode:** works.
+
+### F-TICK-03 Create / edit ticket
+- **What:** Create dialog: title (required), description (text area), contact (autocomplete, required), company (autocomplete, editable), product (autocomplete, non-archived only), status (select from `ticketStatuses`, default: first), priority (select from `ticketPriorities`, default: first). Edit dialog adds Resolution text area. Setting status to a "complete" group value auto-fills `resolved_at`; changing away clears it. Owner is always the creator.
+- **Where:** `crm/tickets/TicketCreate.tsx`, `TicketEdit.tsx`, `TicketInputs.tsx`.
+- **Demo mode:** works.
+
+### F-TICK-04 Ticket detail and notes
+- **What:** Detail dialog (like deals): title, status, priority, description, contact (linked), company (linked, if set), product name (if set), owner, created date, resolved date and resolution (if set). Notes composer and scrollable notes timeline (newest first) following the contact notes pattern (F-NOTE-01) but without status or attachments. Edit button, Delete button (hard delete with confirmation).
+- **Where:** `crm/tickets/TicketShow.tsx`, `TicketNoteCreate.tsx`, `TicketNotesIterator.tsx`, `TicketNoteItem.tsx`.
+- **Demo mode:** works.
+
+### F-TICK-05 Ticket settings
+- **What:** Settings → Tickets section (between Tasks and Tags) for editing `ticketStatuses` (label + color, slug-based; each has a group: "open" or "complete") and `ticketPriorities` (label, slug-based). Removing a status or priority still used by a ticket is rejected (same validation as deal stages).
+- **Where:** `crm/settings/SettingsPage.tsx`.
+- **Config:** initial values from `<CRM ticketStatuses ticketPriorities>`; defaults in `crm/root/defaultConfiguration.ts`.
+- **Demo mode:** works (changes lost on reload).
+
+### F-TICK-06 Contact aside tickets count
+- **What:** Contact detail aside shows a "Tickets" section listing open ticket count (statuses in the "open" group) and linking to the ticket list filtered by that contact.
+- **Where:** `crm/contacts/ContactAside.tsx`.
+- **Demo mode:** works.
+- **Related:** F-CONT-04.
 
 ---
 
@@ -398,15 +436,15 @@ Schema source of truth: `schemas/01_tables.sql`, `03_views.sql`. Resources regis
 ## Settings (SET)
 
 ### F-SET-01 Settings page (admin)
-- **What:** Admin-only `/settings` with section nav: Branding, Companies, Deals, Notes, Tasks, Tags, Products. One Save button (pessimistic) for all but tags and products; Tags and Products are standalone sections with their own save behavior. "Reset to defaults" refills the form from built-in defaults. Desktop only.
+- **What:** Admin-only `/settings` with section nav: Branding, Companies, Deals, Notes, Tasks, Tickets, Tags, Products. One Save button (pessimistic) for all but tags and products; Tags and Products are standalone sections with their own save behavior. "Reset to defaults" refills the form from built-in defaults. Desktop only.
 - **Where:** `crm/settings/SettingsPage.tsx`, `crm/settings/SettingsProducts.tsx`, `crm/settings/ProductDialog.tsx`, `crm/layout/Header.tsx` (`SettingsMenu`, gated by `CanAccess resource="configuration"`).
 - **Demo mode:** works (lost on reload: `memoryStore` + in-memory DB).
-- **Related:** F-TAG-02, F-SET-04, F-PROD-01.
+- **Related:** F-TAG-02, F-SET-04, F-PROD-01, F-TICK-05.
 
 ### F-SET-02 Domain value lists
-- **What:** Edit company sectors, deal stages (reorderable), pipeline statuses (stages where the deal isn't actively being worked, so no propensity badge is shown; default: `won`, `lost`, `delayed`; toggle chips), deal categories, note statuses (label + color), task types. Values are slugged from labels on first save and stay stable when relabelled; removing a stage or category still used by a deal, or duplicating one, is rejected.
+- **What:** Edit company sectors, deal stages (reorderable), pipeline statuses (stages where the deal isn't actively being worked, so no propensity badge is shown; default: `won`, `lost`, `delayed`; toggle chips), deal categories, note statuses (label + color), task types, ticket statuses (label + color + group: open/complete), ticket priorities (label). Values are slugged from labels on first save and stay stable when relabelled; removing a stage/category still used by a deal, or a status/priority still used by a ticket, or duplicating one, is rejected.
 - **Where:** `crm/settings/SettingsPage.tsx` (`validateItemsInUse`, `ensureValues`, `transformFormValues`), `src/lib/toSlug.ts`.
-- **Config:** initial values from `<CRM companySectors dealStages dealPipelineStatuses dealCategories noteStatuses taskTypes>`; defaults in `crm/root/defaultConfiguration.ts`.
+- **Config:** initial values from `<CRM companySectors dealStages dealPipelineStatuses dealCategories noteStatuses taskTypes ticketStatuses ticketPriorities>`; defaults in `crm/root/defaultConfiguration.ts`.
 - **Demo mode:** works.
 
 ### F-SET-03 Branding and currency
@@ -600,7 +638,12 @@ Schema source of truth: `schemas/01_tables.sql`, `03_views.sql`. Resources regis
 
 - **User deletion.** Users are disabled, never deleted. Evidence: `AGENTS.md`; `fn/users/index.ts` handles only POST/PATCH; no delete in `crm/sales/`; `sales` has no delete policy (`schemas/05_policies.sql`). User doc `doc/src/content/docs/users/user-management.mdx` wrongly says admins can delete users.
 - **Per-user data visibility.** Every authenticated user can read/write/delete all companies, contacts, deals, notes, tasks and tags (`using (true)` policies in `schemas/05_policies.sql`). Only users and settings are admin-gated.
-- **Desktop task list page.** `tasks` resource has no list view on desktop (`crm/root/CRM.tsx`); header nav is Dashboard/Contacts/Companies/Deals only (`crm/layout/Header.tsx`).
+- **Desktop task list page.** `tasks` resource has no list view on desktop (`crm/root/CRM.tsx`); header nav is Dashboard/Contacts/Companies/Deals/Tickets only (`crm/layout/Header.tsx`).
+- **Tickets on mobile.** No ticket screens on mobile (desktop only for this slice).
+- **Tickets CSV import/export.** Not supported yet.
+- **Tickets in global search.** Tickets are not included in global search results.
+- **Tickets in activity log.** Ticket events are not shown in the activity log.
+- **Company detail page tickets tab.** Tickets linked to a company are not shown on the company detail page.
 - **Task reassignment.** Task form has no owner field; owner is always the creator (`crm/tasks/TaskFormContent.tsx`, `AddTask.tsx`). Tasks must belong to a contact (`tasks.contact_id not null`), not to deals or companies.
 - **Deals on mobile.** No deal screens, deal notes or deal search results on mobile (`MobileAdmin` in `crm/root/CRM.tsx`; `MOBILE_SEARCH_RESOURCES` in `crm/search/searchModel.ts`).
 - **Line items in CSV import/export.** Deal CSV import and export do not include line items (`deal_products`); only `deals` table columns are written.

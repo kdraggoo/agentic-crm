@@ -13,6 +13,8 @@ alter table public.sales enable row level security;
 alter table public.tags enable row level security;
 alter table public.tasks enable row level security;
 alter table public.configuration enable row level security;
+alter table public.tickets enable row level security;
+alter table public.ticket_notes enable row level security;
 alter table public.favicons_excluded_domains enable row level security;
 
 -- Companies
@@ -78,6 +80,18 @@ create policy "Enable read access for authenticated users" on public.deal_produc
 create policy "Enable insert for authenticated users only" on public.deal_products for insert to authenticated with check (true);
 create policy "Enable update for authenticated users only" on public.deal_products for update to authenticated using (true) with check (true);
 create policy "Deal Products Delete Policy" on public.deal_products for delete to authenticated using (true);
+
+-- Tickets
+create policy "Enable read access for authenticated users" on public.tickets for select to authenticated using (true);
+create policy "Enable insert for authenticated users only" on public.tickets for insert to authenticated with check (true);
+create policy "Enable update for authenticated users only" on public.tickets for update to authenticated using (true) with check (true);
+create policy "Tickets Delete Policy" on public.tickets for delete to authenticated using (true);
+
+-- Ticket Notes
+create policy "Enable read access for authenticated users" on public.ticket_notes for select to authenticated using (true);
+create policy "Enable insert for authenticated users only" on public.ticket_notes for insert to authenticated with check (true);
+create policy "Ticket Notes Update Policy" on public.ticket_notes for update to authenticated using (true);
+create policy "Ticket Notes Delete Policy" on public.ticket_notes for delete to authenticated using (true);
 
 -- Favicons excluded domains
 create policy "Enable access for authenticated users only" on public.favicons_excluded_domains to authenticated using (true) with check (true);

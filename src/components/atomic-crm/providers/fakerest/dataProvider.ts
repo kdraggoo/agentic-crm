@@ -22,6 +22,7 @@ import type {
   SignUpData,
   Tag,
   Task,
+  Ticket,
 } from "../../types";
 import type { ConfigurationContextValue } from "../../root/ConfigurationContext";
 import { getActivityLog } from "../commons/activity";
@@ -490,6 +491,24 @@ export const createDataProvider = ({
             }));
           }
 
+          // Cascade delete tickets belonging to this contact
+          const { data: contactTickets } = await dataProvider.getList<Ticket>(
+            "tickets",
+            {
+              filter: { contact_id: result.data.id },
+              pagination: { page: 1, perPage: 10_000 },
+              sort: { field: "id", order: "ASC" },
+            },
+          );
+          await Promise.all(
+            contactTickets.map((ticket) =>
+              dataProvider.delete("tickets", {
+                id: ticket.id,
+                previousData: ticket,
+              }),
+            ),
+          );
+
           return result;
         },
       } satisfies ResourceCallbacks<Contact>,
@@ -660,6 +679,44 @@ export const createDataProvider = ({
           return result;
         },
       } satisfies ResourceCallbacks<Tag>,
+      {
+        resource: "tickets",
+        beforeCreate: async (params) => ({
+          ...params,
+          data: {
+            ...params.data,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+        }),
+        beforeUpdate: async (params) => ({
+          ...params,
+          data: {
+            ...params.data,
+            updated_at: new Date().toISOString(),
+          },
+        }),
+        beforeDelete: async (params) => {
+          // Cascade delete ticket notes
+          const { data: ticketNotes } = await dataProvider.getList(
+            "ticket_notes",
+            {
+              filter: { ticket_id: params.id },
+              pagination: { page: 1, perPage: 10_000 },
+              sort: { field: "id", order: "ASC" },
+            },
+          );
+          await Promise.all(
+            ticketNotes.map((note) =>
+              dataProvider.delete("ticket_notes", {
+                id: note.id,
+                previousData: note,
+              }),
+            ),
+          );
+          return params;
+        },
+      } satisfies ResourceCallbacks<Ticket>,
       {
         resource: "contact_notes",
         beforeSave: async (params) => preserveAttachmentMimeType(params),

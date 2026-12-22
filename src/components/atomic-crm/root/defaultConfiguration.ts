@@ -64,6 +64,41 @@ export const defaultTaskTypes = [
   { value: "call", label: "Call" },
 ];
 
+export const defaultTicketStatuses = [
+  { value: "open", label: "Open", color: "#4caf50", group: "open" as const },
+  {
+    value: "in-progress",
+    label: "In Progress",
+    color: "#2196f3",
+    group: "open" as const,
+  },
+  {
+    value: "waiting",
+    label: "Waiting",
+    color: "#ff9800",
+    group: "open" as const,
+  },
+  {
+    value: "resolved",
+    label: "Resolved",
+    color: "#9e9e9e",
+    group: "complete" as const,
+  },
+  {
+    value: "closed",
+    label: "Closed",
+    color: "#757575",
+    group: "complete" as const,
+  },
+];
+
+export const defaultTicketPriorities = [
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+  { value: "urgent", label: "Urgent" },
+];
+
 export const defaultConfiguration: ConfigurationContextValue = {
   companySectors: defaultCompanySectors,
   currency: defaultCurrency,
@@ -72,6 +107,8 @@ export const defaultConfiguration: ConfigurationContextValue = {
   dealStages: defaultDealStages,
   noteStatuses: defaultNoteStatuses,
   taskTypes: defaultTaskTypes,
+  ticketStatuses: defaultTicketStatuses,
+  ticketPriorities: defaultTicketPriorities,
   title: defaultTitle,
   darkModeLogo: defaultDarkModeLogo,
   lightModeLogo: defaultLightModeLogo,

@@ -110,6 +110,14 @@ grant all on table public.deal_products to anon;
 grant all on table public.deal_products to authenticated;
 grant all on table public.deal_products to service_role;
 
+grant all on table public.tickets to anon;
+grant all on table public.tickets to authenticated;
+grant all on table public.tickets to service_role;
+
+grant all on table public.ticket_notes to anon;
+grant all on table public.ticket_notes to authenticated;
+grant all on table public.ticket_notes to service_role;
+
 grant all on table public.favicons_excluded_domains to anon;
 grant all on table public.favicons_excluded_domains to authenticated;
 grant all on table public.favicons_excluded_domains to service_role;
@@ -175,6 +183,14 @@ grant all on sequence public.products_id_seq to service_role;
 grant all on sequence public.deal_products_id_seq to anon;
 grant all on sequence public.deal_products_id_seq to authenticated;
 grant all on sequence public.deal_products_id_seq to service_role;
+
+grant all on sequence public.tickets_id_seq to anon;
+grant all on sequence public.tickets_id_seq to authenticated;
+grant all on sequence public.tickets_id_seq to service_role;
+
+grant all on sequence public.ticket_notes_id_seq to anon;
+grant all on sequence public.ticket_notes_id_seq to authenticated;
+grant all on sequence public.ticket_notes_id_seq to service_role;
 
 -- No default privileges: every new table, view, sequence or function must
 -- declare its grants explicitly in the migration that creates it.

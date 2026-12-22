@@ -393,6 +393,12 @@ const lifeCycleCallbacks: ResourceCallbacks[] = [
     },
   },
   {
+    resource: "tickets",
+    beforeGetList: async (params) => {
+      return applyFullTextSearch(["title", "description"])(params);
+    },
+  },
+  {
     resource: "deals",
     beforeGetList: async (params, dataProvider) => {
       // Strip the client-side propensity filter before the request goes out

@@ -60,17 +60,17 @@ The frontend is a static SPA (hash routing, `base: "./"`) built by Vite. All app
 
 **Entry.** `src/main.tsx` → `src/App.tsx` → `<CRM />` (`src/components/atomic-crm/root/CRM.tsx`). The demo uses `demo/main.tsx` → `demo/App.tsx`.
 
-**`<CRM>` props** (`CRMProps` in `root/CRM.tsx`): `dataProvider`, `authProvider`, `i18nProvider`, `store`, `dashboard`, `layout`, `disableTelemetry`, plus every `ConfigurationContextValue` field (`companySectors`, `currency`, `dealCategories`, `dealPipelineStatuses`, `dealStages`, `noteStatuses`, `taskTypes`, `title`, `darkModeLogo`, `lightModeLogo`); anything else spreads onto shadcn-admin-kit `<Admin>`. Defaults: `root/defaultConfiguration.ts`; Supabase providers; `localStorageStore(undefined, "CRM")`.
+**`<CRM>` props** (`CRMProps` in `root/CRM.tsx`): `dataProvider`, `authProvider`, `i18nProvider`, `store`, `dashboard`, `layout`, `disableTelemetry`, plus every `ConfigurationContextValue` field (`companySectors`, `currency`, `dealCategories`, `dealPipelineStatuses`, `dealStages`, `noteStatuses`, `taskTypes`, `ticketStatuses`, `ticketPriorities`, `title`, `darkModeLogo`, `lightModeLogo`); anything else spreads onto shadcn-admin-kit `<Admin>`. Defaults: `root/defaultConfiguration.ts`; Supabase providers; `localStorageStore(undefined, "CRM")`.
 
 **Runtime configuration.** Domain lists (stages, sectors, etc.) are not read from props at runtime: props only seed the ra-core store key `app.configuration` once (`root/ConfigurationContext.tsx`). Components read `useConfigurationContext()` (store merged over defaults). `useConfigurationLoader()` (called in `layout/Layout.tsx`) fetches `dataProvider.getConfiguration()` (singleton `configuration` row, id=1) and overwrites the store; `CRM.tsx` also prefetches it on `login`/`handleCallback` and clears it on `logout`. Admins edit it in `settings/SettingsPage.tsx`.
 
 **Composition.** `CRM` picks `DesktopAdmin` or `MobileAdmin` via `useIsMobile()` (`src/hooks/use-mobile.ts`, <768px).
-- Desktop resources: `deals` (list only; create/edit/show are dialogs routed inside `deals/DealList.tsx`), `contacts`, `companies`, `sales` (list/create/edit), and headless `contact_notes`, `deal_notes`, `tasks`, `tags`. Custom routes: `/profile`, `/settings`, `/import`, `/changelog`; no-layout routes: `/sign-up`, confirmation, `/set-password`, `/forgot-password`, `/oauth/consent`.
+- Desktop resources: `deals` (list only; create/edit/show are dialogs routed inside `deals/DealList.tsx`), `tickets` (list only; create/edit/show are dialogs routed inside `tickets/TicketList.tsx`), `contacts`, `companies`, `sales` (list/create/edit), and headless `contact_notes`, `deal_notes`, `ticket_notes`, `tasks`, `tags`. Custom routes: `/profile`, `/settings`, `/import`, `/changelog`; no-layout routes: `/sign-up`, confirmation, `/set-password`, `/forgot-password`, `/oauth/consent`.
 - Mobile resources: `contacts` (list/show + `:id/notes/:noteId`), `companies` (show), `tasks` (list); routes `/settings`, `/changelog`. Uses a `PersistQueryClientProvider` (react-query cache persisted to `localStorage`, offline-first).
 - `loginPage={StartPage}` (`login/StartPage.tsx`), `requireAuth`.
 - Routing: ra-core `AdminRouter` default (HashRouter), so URLs are `#/contacts/1`.
 
-**Layout.** Desktop: `layout/Layout.tsx` (top `Header.tsx` nav tabs Dashboard/Contacts/Companies/Deals, global search, user menu; wraps `DataImportProvider`, error boundary, `Notification`). Mobile: `layout/MobileLayout.tsx` + `MobileNavigation.tsx`. Dashboard: `dashboard/Dashboard.tsx` / `MobileDashboard.tsx`.
+**Layout.** Desktop: `layout/Layout.tsx` (top `Header.tsx` nav tabs Dashboard/Contacts/Companies/Deals/Tickets, global search, user menu; wraps `DataImportProvider`, error boundary, `Notification`). Mobile: `layout/MobileLayout.tsx` + `MobileNavigation.tsx`. Dashboard: `dashboard/Dashboard.tsx` / `MobileDashboard.tsx`.
 
 **i18n.** `providers/commons/i18nProvider.ts`: ra-i18n-polyglot, English + French, locale from `navigator.languages`, `allowMissing: true`. CRM strings in `providers/commons/englishCrmMessages.ts` and `frenchCrmMessages.ts` (keys like `resources.contacts.name`). Add every new UI string to both.
 
@@ -136,6 +136,8 @@ Declarative schema in `supabase/schemas/`, loaded in file order:
 - `tags`: name, color. `tasks`: `contact_id`, type, text, due_date, done_date, `sales_id`.
 - `products`: name, sku, category, `unit_price numeric`, description, `is_archived boolean`, `sales_id`.
 - `deal_products`: `deal_id` (cascade), `product_id` (restrict), quantity, `unit_price numeric`, `sort_order smallint`.
+- `tickets`: title, description, `contact_id` (cascade delete), `company_id` (set null), `product_id` (set null), status, priority, resolution, `resolved_at`, `sales_id`.
+- `ticket_notes`: `ticket_id` (cascade delete), text, date, `sales_id`.
 - `configuration`: singleton (`id = 1` check), `config` jsonb (= `ConfigurationContextValue`).
 - `favicons_excluded_domains`: email domains not used for favicon lookup (seeded in `seed.sql`).
 
@@ -147,9 +149,9 @@ Declarative schema in `supabase/schemas/`, loaded in file order:
 
 **Key functions** (`02_functions.sql`, `08_search.sql`): `handle_new_user`/`handle_update_user` (auth → sales sync), `is_admin()`, `set_sales_id_default` (fills `sales_id` from `auth.uid()`), `handle_contact_saved` + `get_avatar_for_email` (Gravatar/favicon avatar), `handle_company_saved` + `get_domain_favicon` (logo from website), `lowercase_email_jsonb`, `handle_contact_note_created_or_updated` (bumps `contacts.last_seen`), `handle_tag_deleted`, `cleanup_note_attachments` + `get_note_attachments_function_url` (calls edge fn via `pg_net`), `get_user_id_by_email` (service_role only), `merge_contacts(loser, winner)` (present but the app uses the edge function), `global_search(query, resources, max_results)` (authenticated only).
 
-**Triggers** (`04_triggers.sql`): `set_*_sales_id_trigger` before insert on companies, contacts, contact_notes, deals, deal_notes, tasks, products; `company_saved`; `10_lowercase_contact_emails` then `20_contact_saved` (name prefix sets order); `on_public_contact_notes_created_or_updated`; `on_{contact,deal}_notes_{attachments_updated,deleted}_delete_note_attachments`; `on_tag_deleted`; `on_auth_user_created`, `on_auth_user_updated` on `auth.users`.
+**Triggers** (`04_triggers.sql`): `set_*_sales_id_trigger` before insert on companies, contacts, contact_notes, deals, deal_notes, tasks, products, tickets, ticket_notes; `company_saved`; `10_lowercase_contact_emails` then `20_contact_saved` (name prefix sets order); `on_public_contact_notes_created_or_updated`; `on_{contact,deal}_notes_{attachments_updated,deleted}_delete_note_attachments`; `on_tag_deleted`; `on_auth_user_created`, `on_auth_user_updated` on `auth.users`.
 
-**RLS approach** (`05_policies.sql`): RLS on every table. Business tables (companies, contacts, notes, deals, tags, tasks, deal_products, favicons): any `authenticated` user has full select/insert/update/delete (`using (true)`), so no per-owner isolation. `products`: select for all authenticated, insert/update/delete only when `is_admin()`. `sales`: select only; all writes go through the `users` edge function with the service role. `configuration`: read for authenticated, insert/update only when `is_admin()`. `anon` gets nothing except `init_state`.
+**RLS approach** (`05_policies.sql`): RLS on every table. Business tables (companies, contacts, notes, deals, tags, tasks, deal_products, tickets, ticket_notes, favicons): any `authenticated` user has full select/insert/update/delete (`using (true)`), so no per-owner isolation. `products`: select for all authenticated, insert/update/delete only when `is_admin()`. `sales`: select only; all writes go through the `users` edge function with the service role. `configuration`: read for authenticated, insert/update only when `is_admin()`. `anon` gets nothing except `init_state`.
 
 **Storage.** Bucket `attachments` (public) is created in `supabase/migrations/20240730075029_init_db.sql`, not in `schemas/`. Policies: authenticated select/insert/delete (`07_storage.sql`). Holds note attachments, company logos, avatars, config logos. Orphans removed by the `delete_note_attachments` edge function.
 

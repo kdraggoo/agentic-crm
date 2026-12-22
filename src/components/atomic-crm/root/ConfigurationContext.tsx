@@ -1,7 +1,12 @@
 import { useMemo } from "react";
 import { useStore } from "ra-core";
 
-import type { DealStage, LabeledValue, NoteStatus } from "../types";
+import type {
+  DealStage,
+  LabeledValue,
+  NoteStatus,
+  TicketStatus,
+} from "../types";
 import { defaultConfiguration } from "./defaultConfiguration";
 
 export const CONFIGURATION_STORE_KEY = "app.configuration";
@@ -14,6 +19,8 @@ export interface ConfigurationContextValue {
   dealStages: DealStage[];
   noteStatuses: NoteStatus[];
   taskTypes: LabeledValue[];
+  ticketStatuses: TicketStatus[];
+  ticketPriorities: LabeledValue[];
   title: string;
   darkModeLogo: string;
   lightModeLogo: string;

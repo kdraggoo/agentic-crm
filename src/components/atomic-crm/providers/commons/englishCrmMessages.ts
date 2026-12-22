@@ -398,6 +398,46 @@ export const englishCrmMessages = {
       sync_error:
         "Failed to save line items. Please re-open the deal and try again.",
     },
+    tickets: {
+      name: "Ticket |||| Tickets",
+      forcedCaseName: "Ticket",
+      fields: {
+        title: "Title",
+        description: "Description",
+        contact_id: "Contact",
+        company_id: "Company",
+        product_id: "Product",
+        status: "Status",
+        priority: "Priority",
+        resolution: "Resolution",
+        resolved_at: "Resolved at",
+        created_at: "Created",
+        updated_at: "Updated",
+        sales_id: "Owner",
+      },
+      action: {
+        new: "New Ticket",
+        create: "Create Ticket",
+        edit: "Edit Ticket",
+        back_to_ticket: "Back to Ticket",
+      },
+      filters: {
+        search: "Search tickets",
+        state: "State",
+        urgency: "Urgency",
+        assigned_to: "Assigned to",
+      },
+    },
+    ticket_notes: {
+      name: "Ticket Note |||| Ticket Notes",
+      inputs: {
+        add_note: "Add a note",
+      },
+      action: {
+        add_this: "Add this note",
+      },
+      added: "Note added",
+    },
     tags: {
       name: "Tag |||| Tags",
       action: {
@@ -454,6 +494,8 @@ export const englishCrmMessages = {
       loading: "Loading...",
       me: "Me",
       task_count: "%{smart_count} task |||| %{smart_count} tasks",
+      ticket_count:
+        "%{smart_count} open ticket |||| %{smart_count} open tickets",
     },
     changelog: {
       title: "Changelog",
@@ -590,6 +632,12 @@ export const englishCrmMessages = {
       tasks: {
         types: "Types",
       },
+      tickets: {
+        statuses: "Statuses",
+        priorities: "Priorities",
+        group_open: "Open",
+        group_complete: "Complete",
+      },
       preferences: "Preferences",
       title: "Settings",
       app_title: "App Title",
@@ -604,6 +652,8 @@ export const englishCrmMessages = {
         entities: {
           categories: "categories",
           stages: "stages",
+          statuses: "statuses",
+          priorities: "priorities",
         },
       },
     },

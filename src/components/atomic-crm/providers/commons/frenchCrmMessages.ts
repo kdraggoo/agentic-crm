@@ -403,6 +403,46 @@ export const frenchCrmMessages = {
       sync_error:
         "Échec de l'enregistrement des lignes. Veuillez rouvrir l'offre et réessayer.",
     },
+    tickets: {
+      name: "Ticket |||| Tickets",
+      forcedCaseName: "Ticket",
+      fields: {
+        title: "Titre",
+        description: "Description",
+        contact_id: "Contact",
+        company_id: "Entreprise",
+        product_id: "Produit",
+        status: "Statut",
+        priority: "Priorité",
+        resolution: "Résolution",
+        resolved_at: "Résolu le",
+        created_at: "Créé le",
+        updated_at: "Mis à jour",
+        sales_id: "Propriétaire",
+      },
+      action: {
+        new: "Nouveau ticket",
+        create: "Créer un ticket",
+        edit: "Modifier le ticket",
+        back_to_ticket: "Retour au ticket",
+      },
+      filters: {
+        search: "Rechercher des tickets",
+        state: "État",
+        urgency: "Urgence",
+        assigned_to: "Assigné à",
+      },
+    },
+    ticket_notes: {
+      name: "Note de ticket |||| Notes de ticket",
+      inputs: {
+        add_note: "Ajouter une note",
+      },
+      action: {
+        add_this: "Ajouter cette note",
+      },
+      added: "Note ajoutée",
+    },
     tags: {
       name: "Étiquette |||| Étiquettes",
       action: {
@@ -455,6 +495,8 @@ export const frenchCrmMessages = {
       retry: "Réessayer",
       show_less: "Afficher moins",
       task_count: "%{smart_count} tâche |||| %{smart_count} tâches",
+      ticket_count:
+        "%{smart_count} ticket ouvert |||| %{smart_count} tickets ouverts",
       copied: "Copié !",
       copy: "Copier",
       loading: "Chargement...",
@@ -599,6 +641,12 @@ export const frenchCrmMessages = {
       tasks: {
         types: "Types",
       },
+      tickets: {
+        statuses: "Statuts",
+        priorities: "Priorités",
+        group_open: "Ouvert",
+        group_complete: "Terminé",
+      },
       preferences: "Préférences",
       title: "Paramètres",
       app_title: "Titre de l'application",
@@ -613,6 +661,8 @@ export const frenchCrmMessages = {
         entities: {
           categories: "catégories",
           stages: "étapes",
+          statuses: "statuts",
+          priorities: "priorités",
         },
       },
     },

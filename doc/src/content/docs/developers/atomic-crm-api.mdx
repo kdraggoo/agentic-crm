@@ -114,6 +114,18 @@ Here is the list of all the atomic crm specific endpoints:
   - `GET /rest/v1/deal_notes?id=eq.{id}`: to get deal notes[*](#get-one-note) by id
   - `PATCH /rest/v1/deal_notes?id=eq.{id}`: to update a deal note by id
   - `DELETE /rest/v1/deal_notes?id=eq.{id}`: to delete a deal note by id
+- tickets
+  - `GET /rest/v1/tickets`: to get the list of tickets.
+  - `POST /rest/v1/tickets`: to create a new ticket.
+  - `GET /rest/v1/tickets?id=eq.{id}`: to get tickets[*](#get-one-note) by id
+  - `PATCH /rest/v1/tickets?id=eq.{id}`: to update a ticket by id
+  - `DELETE /rest/v1/tickets?id=eq.{id}`: to delete a ticket by id
+- ticket notes
+  - `GET /rest/v1/ticket_notes`: to get the list of ticket notes.
+  - `POST /rest/v1/ticket_notes`: to create a new ticket note.
+  - `GET /rest/v1/ticket_notes?id=eq.{id}`: to get ticket notes[*](#get-one-note) by id
+  - `PATCH /rest/v1/ticket_notes?id=eq.{id}`: to update a ticket note by id
+  - `DELETE /rest/v1/ticket_notes?id=eq.{id}`: to delete a ticket note by id
 - configuration
   - `GET /rest/v1/configuration`: to get the configuration of the CRM, including the custom fields.
 
