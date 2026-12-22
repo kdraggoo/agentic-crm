@@ -49,6 +49,44 @@ export async function createWorktree(
   return { dir, branch };
 }
 
+let mainCheckout: Promise<unknown> = Promise.resolve();
+
+/**
+ * Updates a worktree that always holds the latest origin/main, for agents that only read,
+ * and returns its folder. Merges happen on GitHub, so REPO_DIR falls behind until someone
+ * pulls it, and it may hold local edits or another branch. Throws when main can't be
+ * fetched: an answer from old code looks right and isn't. Calls run one at a time, since
+ * several threads can ask at once.
+ */
+export function refreshMainCheckout(): Promise<string> {
+  const refresh = mainCheckout.then(updateMainCheckout);
+  mainCheckout = refresh.catch(() => undefined);
+  return refresh;
+}
+
+async function updateMainCheckout(): Promise<string> {
+  const dir = path.join(WORKTREES_DIR, "main-readonly");
+  await runOrThrow("git", ["fetch", "--quiet", "origin", "main"], {
+    cwd: REPO_DIR,
+    timeoutMs: 60_000,
+  });
+  if (existsSync(dir)) {
+    const updated = await run(
+      "git",
+      ["checkout", "--quiet", "--force", "--detach", "origin/main"],
+      { cwd: dir },
+    );
+    if (updated.code === 0) return dir;
+    await deleteWorktree(dir);
+  }
+  await runOrThrow(
+    "git",
+    ["worktree", "add", "--quiet", "--force", "--detach", dir, "origin/main"],
+    { cwd: REPO_DIR },
+  );
+  return dir;
+}
+
 /** Removes the idea's worktree, local branch and saved test report, once it is merged. */
 export async function removeWorktree(
   issueNumber: number,
