@@ -13,6 +13,7 @@ import {
 import { generateRegistry, installDependencies, runChecks } from "./checks.js";
 import { updateDocs } from "./docs.js";
 import { restoreDemoConfig } from "./guardrails.js";
+import { updateMcp } from "./mcp.js";
 import { reviewSecurity } from "./security.js";
 import { failuresOnlyIn, rerunCi, waitForCi, type CiResult } from "./ci.js";
 import { recordDemo } from "./demo.js";
@@ -211,6 +212,7 @@ async function buildWithTests(request: BuildRequest): Promise<BuildOutcome> {
 
   let previousFindings: ReviewFinding[] | undefined;
   const docsUpdated = new Set<string>();
+  const mcpUpdated = new Set<string>();
   let lockfileConflicted = false;
   for (let attempt = 1; attempt <= MAX_BUILD_ATTEMPTS; attempt++) {
     await progress(
@@ -323,8 +325,20 @@ async function buildWithTests(request: BuildRequest): Promise<BuildOutcome> {
       continue;
     }
 
-    // Before the reviewers, so they read the documentation along with the code.
+    // Both before the reviewers, so they read these edits along with the code, and the
+    // MCP agent first, so the documentation agent sees what it changed.
     const reviewTask = formatSpec(spec);
+    const mcp = await updateMcp(
+      dir,
+      {
+        task: reviewTask,
+        diff: await diffSince(dir, testCommit),
+        changedFiles: changed,
+      },
+      progress,
+    );
+    costUsd += mcp?.costUsd ?? 0;
+    mcp?.updated.forEach((file) => mcpUpdated.add(file));
     const docs = await updateDocs(
       dir,
       {
@@ -347,6 +361,7 @@ async function buildWithTests(request: BuildRequest): Promise<BuildOutcome> {
         summary: report.summary,
         reviewer_notes: [
           ...report.reviewer_notes,
+          ...(mcp?.gaps ?? []).map((gap) => `MCP agent: ${gap}`),
           ...docs.gaps.map((gap) => `Documentation agent: ${gap}`),
         ],
       },
@@ -384,6 +399,7 @@ async function buildWithTests(request: BuildRequest): Promise<BuildOutcome> {
     const published: PublishedBuild = {
       testReport,
       buildReport: report,
+      mcp: mcp && { ...mcp, updated: [...mcpUpdated] },
       docs: { ...docs, updated: [...docsUpdated] },
       checks,
       review: {

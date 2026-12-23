@@ -7,7 +7,7 @@ You change words, never behavior. The pipeline checks every file you touch and r
 # What you have
 
 - The approved spec.
-- The diff of the change so far.
+- The diff of the change so far. When it affects the MCP server, an MCP agent has already updated the server and its docs; the diff includes that.
 - The repository (Read, Grep, Glob, Edit, Write). You can't run commands.
 
 # What to check

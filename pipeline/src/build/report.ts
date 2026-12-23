@@ -3,14 +3,16 @@ import type { BuildReport, TestReport } from "./agents.js";
 import { formatCheckResults, type CheckReport } from "./checks.js";
 import { formatCiResult, type CiResult } from "./ci.js";
 import type { DemoResult } from "./demo.js";
-import type { DocsResult } from "./docs.js";
+import type { EditResult } from "./editingAgent.js";
 import type { Review } from "./reviewer.js";
 
 /** What a pull request describes: a build that passed its local checks and review. */
 export interface PublishedBuild {
   testReport: TestReport;
   buildReport: BuildReport;
-  docs: DocsResult;
+  /** Null when the change touches nothing the MCP server exposes. */
+  mcp: EditResult | null;
+  docs: EditResult;
   checks: CheckReport;
   review: Review;
   /** Unset while GitHub CI is still running. */
@@ -39,7 +41,7 @@ export function pullRequestBody(
   spec: Spec,
   build: PublishedBuild,
 ): string {
-  const { testReport, buildReport, docs, checks, review } = build;
+  const { testReport, buildReport, mcp, docs, checks, review } = build;
   const coverage = testReport.criteria.map((criterion) => {
     const text = spec.acceptance_criteria[criterion.number - 1] ?? "";
     const how = criterion.covered
@@ -90,15 +92,8 @@ export function pullRequestBody(
     "## Docs updated",
     list(buildReport.docs_updated),
     "",
-    "## Documentation agent",
-    docs.summary,
-    "",
-    "Files updated:",
-    list(docs.updated.map((file) => `\`${file}\``)),
-    "",
-    "Left for a human:",
-    list(docs.gaps),
-    "",
+    ...(mcp ? editSection("MCP agent", mcp, list) : []),
+    ...editSection("Documentation agent", docs, list),
     "## Reviewer agent",
     review.findings.length > 0
       ? `No blocking findings. Notes for the human reviewer:\n${list(reviewNotes)}`
@@ -118,6 +113,24 @@ export function pullRequestBody(
     "",
     "🤖 Generated with [Claude Code](https://claude.com/claude-code)",
   ].join("\n");
+}
+
+function editSection(
+  heading: string,
+  result: EditResult,
+  list: (items: string[]) => string,
+): string[] {
+  return [
+    `## ${heading}`,
+    result.summary,
+    "",
+    "Files updated:",
+    list(result.updated.map((file) => `\`${file}\``)),
+    "",
+    "Left for a human:",
+    list(result.gaps),
+    "",
+  ];
 }
 
 function escapeCell(text: string): string {
