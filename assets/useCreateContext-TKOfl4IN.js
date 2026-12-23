@@ -1,0 +1,2 @@
+import{En as e,Qt as t,kn as n}from"./index-dKacHnil.js";var r=n(e(),1),useCreateContext=()=>{let e=(0,r.useContext)(t);if(!e)throw Error(`useCreateContext must be used inside a CreateContextProvider`);return e};export{useCreateContext as t};
+//# sourceMappingURL=useCreateContext-TKOfl4IN.js.map
