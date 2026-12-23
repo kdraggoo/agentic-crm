@@ -6,7 +6,7 @@ import { run, tail } from "./run.js";
  * agent has finished, so an agent cannot report success while a check is failing.
  * They mirror the CI jobs in .github/workflows/check.yml that run without Supabase.
  */
-const CHECKS: { name: string; command: string; args: string[] }[] = [
+const CHECKS = [
   { name: "typecheck", command: "npm", args: ["run", "typecheck"] },
   {
     name: "lint",
@@ -35,7 +35,9 @@ const CHECKS: { name: string; command: string; args: string[] }[] = [
     command: "npx",
     args: ["playwright", "test", "--config", "playwright.demo.config.ts"],
   },
-];
+] as const;
+
+export type CheckName = (typeof CHECKS)[number]["name"];
 
 const CHECK_TIMEOUT_MS = 15 * 60_000;
 
@@ -46,11 +48,15 @@ export interface CheckReport {
   failure?: { name: string; output: string };
 }
 
-/** Runs the checks in order and stops at the first failure. */
-export async function runChecks(dir: string): Promise<CheckReport> {
+/** Runs the checks (all, or only those named) in order and stops at the first failure. */
+export async function runChecks(
+  dir: string,
+  only?: CheckName[],
+): Promise<CheckReport> {
   const results: CheckReport["results"] = [];
   for (const check of CHECKS) {
-    const result = await run(check.command, check.args, {
+    if (only && !only.includes(check.name)) continue;
+    const result = await run(check.command, [...check.args], {
       cwd: dir,
       env: buildEnv(),
       timeoutMs: CHECK_TIMEOUT_MS,

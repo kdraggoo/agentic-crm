@@ -48,6 +48,10 @@ export const DOCS_TIMEOUT_MS = Number(
   process.env.DOCS_TIMEOUT_MS ?? 15 * 60_000,
 );
 
+/** Model and time limit for the MCP agent. */
+export const MCP_MODEL = process.env.MCP_MODEL ?? "opus";
+export const MCP_TIMEOUT_MS = Number(process.env.MCP_TIMEOUT_MS ?? 20 * 60_000);
+
 /** Model and time limit for the demo agent that records each build. */
 export const DEMO_MODEL = process.env.DEMO_MODEL ?? "sonnet";
 export const DEMO_TIMEOUT_MS = Number(
