@@ -239,7 +239,7 @@ Row Level Security (RLS) is enforced - queries automatically return only data th
 
 Use the *_summary views (contacts_summary, companies_summary) for queries that need aggregated data or search capabilities.
 
-To filter by the current user, if the table has a sales_id column, add a WHERE sales_id = auth.uid() clause to your query.
+To filter by the current user, if the table has a sales_id column, add a WHERE sales_id = (SELECT id FROM sales WHERE user_id = auth.uid()) clause to your query.
 
 This tool only supports SELECT queries. For INSERT, UPDATE, or DELETE operations, use the mutate tool.
 
@@ -247,7 +247,7 @@ Examples:
 - "SELECT id, first_name, last_name, email_fts FROM contacts_summary WHERE email_fts LIKE '%@company.com%'"
 - "SELECT name, stage, amount FROM deals WHERE created_at > NOW() - INTERVAL '30 days' ORDER BY amount DESC"
 - "SELECT COUNT(*) as total_tasks, type FROM tasks WHERE done_date IS NULL GROUP BY type"
-- "SELECT c.first_name, c.last_name, co.name as company_name FROM contacts c JOIN companies co ON c.company_id = co.id WHERE co.sector = 'Technology'"
+- "SELECT c.first_name, c.last_name, co.name as company_name FROM contacts c JOIN companies co ON c.company_id = co.id WHERE co.sector = 'information-technology'"
 - "SELECT t.id, t.title, t.status, t.priority, c.first_name || ' ' || c.last_name AS contact_name, co.name AS company_name FROM tickets t JOIN contacts c ON t.contact_id = c.id LEFT JOIN companies co ON t.company_id = co.id WHERE t.resolved_at IS NULL ORDER BY t.created_at DESC"`,
       inputSchema: z.object({
         sql: z.string().describe("The SQL SELECT query to execute"),
@@ -283,8 +283,8 @@ IMPORTANT: Never specify sales_id in INSERT or UPDATE statements — it is autom
 For read-only queries, use the query tool instead.
 
 Examples:
-- "INSERT INTO contacts (first_name, last_name, email) VALUES ('John', 'Doe', 'john@example.com')"
-- "UPDATE deals SET stage = 'won-deal' WHERE id = 123"
+- "INSERT INTO contacts (first_name, last_name, email_jsonb) VALUES ('John', 'Doe', '[{"email": "john@example.com", "type": "Work"}]'::jsonb)"
+- "UPDATE deals SET stage = 'won' WHERE id = 123"
 - "DELETE FROM tasks WHERE id = 456"
 - "INSERT INTO tickets (title, contact_id, status, priority) VALUES ('Login issue', 42, 'open', 'high')"`,
       inputSchema: z.object({
